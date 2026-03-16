@@ -1,0 +1,270 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Tienda Python FastAPI</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f6f8;
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+
+        /* Inputs */
+        .inputs-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        input {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            flex: 1;
+            outline: none;
+            transition: 0.2s;
+        }
+
+            input:focus {
+                border-color: #3498db;
+            }
+
+        /* Botones */
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            color: white;
+        }
+
+        .btn-green {
+            background-color: #27ae60;
+        }
+
+            .btn-green:hover {
+                background-color: #219150;
+            }
+
+        .btn-blue {
+            background-color: #3498db;
+        }
+
+            .btn-blue:hover {
+                background-color: #2980b9;
+            }
+
+        .btn-red {
+            background-color: #e74c3c;
+            padding: 6px 12px;
+            font-size: 14px;
+        }
+
+            .btn-red:hover {
+                background-color: #c0392b;
+            }
+
+        .btn-sell {
+            background-color: #f39c12;
+            color: white;
+            padding: 6px 12px;
+            font-size: 14px;
+            margin-right: 5px;
+        }
+
+            .btn-sell:hover {
+                background-color: #d35400;
+            }
+
+        /* Tabla */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background-color: #34495e;
+            color: white;
+        }
+
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🐍 Panel de Control - Python FastAPI</h1>
+
+    <div class="panel">
+        <h3>➕ Nuevo Producto</h3>
+        <div class="inputs-row">
+            <input type="text" id="nombre" placeholder="Nombre (ej. Auriculares)">
+            <input type="number" id="precio" placeholder="Precio">
+            <input type="number" id="stock" placeholder="Stock Inicial">
+            <button class="btn-green" onclick="guardarProducto()">Guardar</button>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>📦 Inventario</h3>
+            <button class="btn-blue" onclick="cargarProductos()">🔄 Actualizar Lista</button>
+        </div>
+
+        <table id="tablaProductos">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Producto</th>
+                    <th>Precio</th>
+                    <th>Stock</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Apuntamos al puerto de Python
+        const API_URL = "http://192.168.100.2:8080";
+        const API_KEY = "12345";
+
+        // 1. GET: Traer productos
+        async function cargarProductos() {
+        try {
+        // Python espera ?key=...
+        const respuesta = await fetch(`${API_URL}/?key=${API_KEY}`);
+        const productos = await respuesta.json();
+
+        const tbody = document.querySelector("#tablaProductos tbody");
+        tbody.innerHTML = "";
+
+        productos.forEach(p => {
+        const fila = `<tr>
+        <td>#${p.id}</td>
+        <td><b>${p.item}</b></td>
+        <td>$${p.valor}</td>
+        <td style="color:${p.cantidad > 0 ? 'green' : 'red'}; font-weight:bold;">
+        ${p.cantidad} u.
+        </td>
+        <td>
+        <button class="btn-sell" onclick="venderProducto(${p.id})">💲 Vender</button>
+        <button class="btn-red" onclick="borrarProducto(${p.id})">🗑️</button>
+        </td>
+        </tr>`;
+        tbody.innerHTML += fila;
+        });
+        } catch (error) {
+        console.error(error);
+        alert("Error: Asegurate de correr 'uvicorn' en la consola.");
+        }
+        }
+
+        // 2. POST: Guardar (Ahora usamos JSON real)
+        async function guardarProducto() {
+        const nombre = document.getElementById("nombre").value;
+        const precio = document.getElementById("precio").value;
+        const stock = document.getElementById("stock").value;
+
+        if(!nombre || !precio) return alert("Completá los datos");
+
+        // CAMBIO IMPORTANTE: Creamos un Objeto JS
+        const datos = {
+        nombre: nombre,
+        precio: parseFloat(precio),
+        stock: parseInt(stock)
+        };
+
+        try {
+        const respuesta = await fetch(`${API_URL}/?key=${API_KEY}`, {
+        method: 'POST',
+        headers: {
+        'Content-Type': 'application/json' // Avisamos que es JSON
+        },
+        body: JSON.stringify(datos) // Convertimos objeto a texto JSON
+        });
+
+        if (respuesta.ok) {
+        cargarProductos();
+        document.getElementById("nombre").value = "";
+        document.getElementById("precio").value = "";
+        document.getElementById("stock").value = "";
+        } else {
+        alert("Error al guardar");
+        }
+        } catch (error) {
+        alert("Error de conexión");
+        }
+        }
+
+        // 3. DELETE: Borrar
+        async function borrarProducto(id) {
+        if (!confirm("¿Borrar producto #" + id + "?")) return;
+
+        try {
+        const respuesta = await fetch(`${API_URL}/?key=${API_KEY}&id=${id}`, {
+        method: 'DELETE'
+        });
+
+        if (respuesta.ok) cargarProductos();
+        else alert("Error al borrar");
+        } catch (error) {
+        alert("Error de conexión");
+        }
+        }
+
+        // 4. POST: Vender (Endpoint dedicado)
+        async function venderProducto(id) {
+        try {
+        // Llamamos a la ruta específica /vender definida en Python
+        const respuesta = await fetch(`${API_URL}/vender?key=${API_KEY}&id=${id}`, {
+        method: 'POST'
+        });
+
+        if (respuesta.ok) {
+        cargarProductos(); // Refrescamos para ver el stock bajar
+        } else {
+        // Si Python devuelve 409, es que no hay stock
+        alert("⚠️ ¡No hay stock suficiente!");
+        }
+        } catch (error) {
+        alert("Error de conexión");
+        }
+        }
+
+        // Cargar al inicio
+        cargarProductos();
+    </script>
+</body>
+</html>
